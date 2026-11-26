@@ -108,6 +108,18 @@ Run Hermes against a checkout of this repository (not the outdated copy in `agen
 
 Add `SOR_SCOPE_PATH` once the district's scope & sequence file exists (see [Configuration](#configuration)).
 
+### Hosted option: stateless Streamable HTTP
+
+The server can also run as a hosted service that implements the MCP 2026-07-28 specification (no sessions, so any instance answers any request and it scales behind an ordinary load balancer):
+
+```bash
+python3 server.py --http 8080                 # endpoint: http://localhost:8080/mcp
+docker compose up sor-http                    # same thing in Docker
+claude mcp add --transport http sor https://YOUR-HOST/mcp
+```
+
+The older SSE transport is no longer served. Put the endpoint behind TLS and your usual access control before exposing it beyond a trusted network.
+
 ### Step 3: Test MCP Server Connection
 
 ```bash
