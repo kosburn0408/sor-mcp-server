@@ -12,7 +12,7 @@ authors = [
     { name = "EdTech Labs" }
 ]
 dependencies = [
-    "mcp>=1.26,<2",
+    "fastmcp>=4.2,<5",
     "cmudict>=1.0.0",
     "wordfreq==3.1.1",
     "httpx>=0.27.0",

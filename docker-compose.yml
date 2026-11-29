@@ -2,12 +2,12 @@
 #
 # Two service profiles:
 #   - stdio (default): for MCP client attachment via subprocess
-#   - sse: HTTP/SSE transport for development and debugging
+#   - http: stateless Streamable HTTP transport (MCP 2026-07-28) at /mcp
 #
 # Usage:
 #   docker compose build                    # build the image
 #   docker compose run --rm sor-seed        # seed database only
-#   docker compose up sor-sse               # HTTP/SSE dev server on :8080
+#   docker compose up sor-http              # Streamable HTTP server on :8080 (/mcp)
 #   docker compose exec sor-stdio python3 -c "..."  # run queries directly
 
 services:
@@ -29,15 +29,15 @@ services:
     tty: false
     restart: "no"
 
-  # SSE/HTTP transport — for development, debugging, and health checks.
-  # Exposes the server over HTTP on port 8080.
-  sor-sse:
+  # Stateless Streamable HTTP transport. Exposes the MCP endpoint at /mcp on port 8080;
+  # any number of instances can run behind a plain load balancer.
+  sor-http:
     build:
       context: .
       dockerfile: Dockerfile
     image: science-of-reading-mcp:latest
-    container_name: sor-mcp-sse
-    profiles: ["dev", "sse"]
+    container_name: sor-mcp-http
+    profiles: ["dev", "http", "sse"]
     ports:
       - "${SOR_HTTP_PORT:-8080}:8080"
     environment:
@@ -48,7 +48,7 @@ services:
     command: ["--http", "8080"]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/sse')"]
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 3)"]
       interval: 30s
       timeout: 5s
       retries: 3

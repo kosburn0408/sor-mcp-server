@@ -5,7 +5,7 @@ A Model Context Protocol server bridging LLMs to evidence-based literacy analysi
 grounded in the Science of Reading research (Simple View, Scarborough's Rope, NRP Five Pillars).
 Supports both sor.edtechlabs.dev remote API and embedded DuckDB OLAP database fallback.
 
-Protocol: MCP (JSON-RPC 2.0 over stdio or SSE)
+Protocol: MCP 2026-07-28 (JSON-RPC 2.0 over stdio or stateless Streamable HTTP)
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ PKG_ROOT = Path(__file__).resolve().parent
 if str(PKG_ROOT) not in sys.path:
     sys.path.insert(0, str(PKG_ROOT))
 
-from mcp.server.fastmcp import FastMCP
+from fastmcp import FastMCP
 
 from src.config import Settings
 from src.client.sor_client import SoRClient
@@ -333,7 +333,7 @@ def parse_args() -> argparse.Namespace:
         description="Science of Reading MCP Server",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--http", type=int, metavar="PORT", help="Run with HTTP/SSE transport")
+    parser.add_argument("--http", type=int, metavar="PORT", help="Serve stateless Streamable HTTP on PORT (endpoint: /mcp)")
     parser.add_argument("--seed-only", action="store_true", help="Seed DuckDB database and exit")
     parser.add_argument("--offline", action="store_true", help="Force local DuckDB mode")
     return parser.parse_args()
@@ -351,46 +351,11 @@ def main() -> None:
         os.environ["SOR_OFFLINE_MODE"] = "true"
 
     if args.http:
-        global mcp
-        mcp = FastMCP(
-            name="Science of Reading",
-            host="0.0.0.0",
-            port=args.http,
-            instructions="Evidence-based literacy analysis tools for LLMs.",
-        )
-        _register_all(mcp)
-        mcp.run(transport="sse")
+        # Stateless Streamable HTTP: any instance can answer any request, so this
+        # sits behind an ordinary reverse proxy / load balancer.
+        mcp.run(transport="http", host="0.0.0.0", port=args.http, stateless_http=True)
     else:
         mcp.run(transport="stdio")
-
-
-def _register_all(server: FastMCP) -> None:
-    server.tool(name="get_phonics_scope")(get_phonics_scope_tool)
-    server.tool(name="verify_decodable_text")(verify_decodable_text_tool)
-    server.tool(name="map_orthography")(map_orthography_tool)
-    server.tool(name="lookup_competency")(lookup_competency_tool)
-    server.tool(name="estimate_readability")(estimate_readability_tool)
-    server.tool(name="classify_vocabulary")(classify_vocabulary_tool)
-    server.tool(name="match_word")(match_word_tool)
-    server.tool(name="search_evidence")(search_evidence_tool)
-    server.tool(name="list_frameworks")(list_frameworks_tool)
-    server.tool(name="list_assessments")(list_assessments_tool)
-    server.tool(name="align_standards")(align_standards_tool)
-    server.tool(name="evaluate_simple_view")(evaluate_simple_view_tool)
-    server.tool(name="get_instructional_remediation")(get_instructional_remediation_tool)
-    server.tool(name="sanitize_pii")(sanitize_pii_tool)
-
-    server.prompt(name="generate_aligned_decodable")(generate_aligned_decodable_prompt)
-    server.prompt(name="explicit_phonics_routine")(explicit_phonics_routine_prompt)
-    server.prompt(name="vocabulary_tier_routine")(vocabulary_tier_routine_prompt)
-    server.prompt(name="standards_alignment_routine")(standards_alignment_routine_prompt)
-
-    server.resource("sor://frameworks")(get_frameworks_resource)
-    server.resource("sor://frameworks/syllable-rules")(get_syllable_rules_resource)
-    server.resource("sor://word-lists")(get_word_lists_resource)
-    server.resource("sor://assessments")(get_assessments_resource)
-    server.resource("sor://standards-satchel")(get_standards_satchel_resource)
-    server.resource("sor://evidence/meta-analyses")(get_meta_analyses_resource)
 
 
 if __name__ == "__main__":

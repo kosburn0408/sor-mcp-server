@@ -1,7 +1,7 @@
 # Science of Reading MCP Server — Requirements
 # Evidence-based literacy analysis bridging LLMs to Science of Reading research
 
-mcp>=1.26,<2  # server uses FastMCP, removed in mcp 2.x
+fastmcp>=4.2,<5  # MCP 2026-07-28 support (mcp 2.x renamed the bundled FastMCP to MCPServer)
 cmudict>=1.0.0  # CMU Pronouncing Dictionary for decodability analysis
 wordfreq==3.1.1  # word frequencies for vocabulary tier estimates (Apache-2.0; data CC BY-SA 4.0)
 httpx>=0.27.0
